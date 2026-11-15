@@ -185,37 +185,44 @@ inc_df = data.frame(daynum = c(7305:(7305+length(zeta_perc_avg_smth7)-1)),
 inc_df$date = as.Date('1990-01-01') + inc_df$daynum
 save(inc_df, file='Rdata/smoothed_daily_inc_df.Rdata')
 
-#### DFT ####
-spec = spectrum(na.omit(inc_df$ili),
-                fast = F,log = 'no')
-which.max(spec$spec)
-1/spec$freq[which.max(spec$spec)]
+#### France ILI data ####
+fra_ili = read.csv("data/France_Weekly ILI cases per 100k_1984_2021.csv",header = T)
 
-cycle_spec = cbind(1/spec$freq,log(spec$spec))
-cycle_spec = cycle_spec[order(cycle_spec[,2],decreasing = T),]
+#### Check if there is any missing weeks
+# Start: 1984-W44: End: 2021-W07
+complete_weeks = seq(as.Date("1984-44-6","%Y-%U-%u"),as.Date("2021-7-6","%Y-%U-%u"),"7 days")
+length(complete_weeks) == nrow(fra_ili)
 
-#### plotting ####
+fra_ili$lastday = complete_weeks
 
-### Two plots ###
-jpeg("plot/Fig1.jpeg",width = 9, height = 6,unit = 'in',res = 300)
-par(mfrow = c(2,1), mar = c(3,2.5,2,2), mgp = c(1.5,0.5,0))
-plot(inc_df$date,inc_df$ili,type ='l', xaxt ='n', xlab = 'Date',
-     ylab = 'Standardized ILI cases')
-axis(1, at = seq(min(inc_df$date),max(inc_df$date),'1 year'), 
-     label = format(seq(min(inc_df$date),max(inc_df$date),'1 year'), '%Y'))
-abline(v = seq(min(inc_df$date),max(inc_df$date),'1 year'), lty = 'dashed', col = 'grey')
-mtext("A", side = 3, line = 0.5, adj = 0, cex = 1.5, font = 2)
+fra_ili = data.frame(date = fra_ili$lastday,
+                     inc100weekly = fra_ili$inc100 * 100000) # inc100 is per 100,000
 
-plot(x = 1/spec$freq ,y = log(spec$spec) ,type = "h",xlim = c(100,450),
-     ylim = c(0,10),
-     xlab = "Cycle (days)",ylab = "Log(spectral density)",
-     lwd = 2)
+fra_ili$inc100weekly = as.numeric(fra_ili$inc100weekly)
 
-#### The two cycles with the highest spectral density ##
-points(x = cycle_spec[1,1], y = cycle_spec[1,2],pch = 20,cex = 1.5)
-points(x = cycle_spec[2,1], y = cycle_spec[2,2],pch = 20,cex = 1.5)
-mtext("B", side = 3, line = 0.5, adj = 0, cex = 1.5, font = 2)
-dev.off()
+# write.csv(fra_ili,file = "../_DATA/Global ILI/Fuhan/France/France_Weekly ILI cases per 100k_1984_2021.csv",
+#           row.names = F)
+
+#### Get zeta score of cases per 100k ####
+## Only consider the same period as HCMC: 2010-2019
+fra_ili = fra_ili[fra_ili$date > as.Date("2009-12-31") & fra_ili$date < as.Date("2020-01-01"),]
+fra_ili_zeta = zeta_score(fra_ili$inc100weekly,window_width = 52,min_available_days = 21)
+
+fra_ili$zeta = fra_ili_zeta
+
+## Convert zeta to daily ILI number ##
+# zeta * daily average ILI number 
+fra_ili$inc = fra_ili$zeta * (sum(fra_ili$inc100weekly)/nrow(fra_ili))
+
+par(mfrow = c(3,1),mar = c(2,2,2,2))
+plot(fra_ili$inc100weekly,type = "l",ylim = c(0,max(fra_ili$inc100weekly)))
+plot(fra_ili_zeta,type = "l")
+plot(fra_ili$inc,type = "l")
+
+save(fra_ili,file = 'Rdata/France_weekly_ilipercent_2010_2019.Rdata')
+
+
+
 
 
 

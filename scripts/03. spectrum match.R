@@ -6,17 +6,8 @@ library(ggplot2)
 ### spec between 100 and 450 ###
 setwd(rstudioapi::getActiveProject())
 source('functions/Detrend and Smooth.R')
+source("functions/get_spect.R")
 load('Rdata/smoothed_daily_inc_df.Rdata')
-
-get_spect = function(y) {
-  
-  spec = spectrum(y, method = 'pgram',fast = F, plot = F)
-  
-  cycle_spec = data.frame(cycle = 1/spec$freq,
-                          spec = log(spec$spec))
-  
-  cycle_spec[which(cycle_spec$cycle > 100 & cycle_spec$cycle < 450),]
-}
 
 setwd("models/")
 
